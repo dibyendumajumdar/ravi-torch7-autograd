@@ -1507,7 +1507,7 @@ local tests = {
       local nData = 5000
       local xs = torch.randn(nData, 10)
       local ys = torch.Tensor(nData, 1)
-      for i=1, nData do ys[i][1] = math.tanh(xs[i]:sum()) end
+      for i=1, nData do ys[i][1] = torch.tanh(xs[i]:sum()) end
 
       local learningRate = 1e-3
       local params = {
