@@ -1665,6 +1665,48 @@ local tests = {
       end
    end,
 
+   ScalarComparisons = function()
+      -- Expected results for 1, 3 and 9 compared with 3.
+      local cases = {
+         lt = {true,  false, false},
+         le = {true,  true,  false},
+         gt = {false, false, true},
+         ge = {false, true,  true},
+         eq = {false, true,  false},
+      }
+      local values = torch.DoubleTensor{1, 3, 9}
+      for op, expected in pairs(cases) do
+         local mask = torch[op](values, 3)
+         for i, n in ipairs{1, 3, 9} do
+            tester:asserteq(mask[i], expected[i] and 1 or 0, op .. ' tensor mask')
+            for _, side in ipairs{'left', 'right', 'both'} do
+               local condition
+               local function f(x)
+                  local s = torch.sum(x)
+                  if side == 'right' then
+                     condition = autograd.util[op](3, s)
+                  elseif side == 'both' then
+                     condition = autograd.util[op](s, s * 0 + 3)
+                  else
+                     condition = autograd.util[op](s, 3)
+                  end
+                  if condition then return 3 * s end
+                  return s
+               end
+               -- Trace a fresh function for each branch, including equality.
+               local grad, value = autograd(f)(torch.DoubleTensor{n})
+               local want = expected[side == 'right' and 4 - i or i]
+               local slope = want and 3 or 1
+               local label = op .. ' ' .. side .. ' at ' .. n
+               tester:asserteq(type(condition), 'boolean', label .. ' type')
+               tester:asserteq(condition, want, label .. ' condition')
+               tester:asserteq(value, slope * n, label .. ' value')
+               tester:asserteq(grad[1], slope, label .. ' gradient')
+            end
+         end
+      end
+   end,
+
    LessThan = function()
       local f = function(params, x)
          local s = torch.sum(params.a)
@@ -1675,8 +1717,8 @@ local tests = {
          end
       end
 
-      tester:assert(gradcheck(f,{a = torch.eye(3)*3}), "Incorrect gradient")
-      tester:assert(gradcheck(f,{a = torch.eye(3)*0.3}), "Incorrect gradient")
+      tester:assert(gradcheckConstant(f,{a = torch.eye(3)*3}), "Incorrect gradient")
+      tester:assert(gradcheckConstant(f,{a = torch.eye(3)*0.3}), "Incorrect gradient")
    end,
 
    CatNumber = function()

@@ -699,11 +699,8 @@ overload.module("util", util, function(module)
       function(g, ans, x, template, dim, index) return nil end,
    })
    module.gradient("cat", functions.catGradient)
-   module.gradient("lt", zeroGradient(2))
-   module.gradient("le", zeroGradient(2))
-   module.gradient("gt", zeroGradient(2))
-   module.gradient("ge", zeroGradient(2))
-   module.gradient("eq", zeroGradient(2))
+   -- Scalar predicates unwrap their operands and must return Lua booleans.
+   module.ignore("lt", "le", "gt", "ge", "eq")
 
    module.initializer("newTensorLike", "zerosLike")
 end)
